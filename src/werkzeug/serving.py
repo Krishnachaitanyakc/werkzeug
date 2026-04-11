@@ -449,7 +449,7 @@ class WSGIRequestHandler(BaseHTTPRequestHandler):
 
         if code[0] == "1":  # 1xx - Informational
             msg = _ansi_style(msg, "bold")
-        elif code == "200":  # 2xx - Success
+        elif code[0] == "2":  # 2xx - Success
             pass
         elif code == "304":  # 304 - Resource Not Modified
             msg = _ansi_style(msg, "cyan")

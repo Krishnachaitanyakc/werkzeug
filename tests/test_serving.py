@@ -340,3 +340,35 @@ def test_host_with_ipv6_scope(dev_server: StartDevServer) -> None:
     assert r.status == 500
     assert b"Internal Server Error" in r.data
     assert "Logging error" not in client.read_log()
+
+
+@pytest.mark.parametrize(
+    ("code", "should_have_ansi"),
+    [
+        ("200", False),
+        ("201", False),
+        ("204", False),
+        ("206", False),
+    ],
+)
+def test_log_request_2xx_no_error_styling(
+    code: str, should_have_ansi: bool
+) -> None:
+    """All 2xx status codes should not have ANSI styling applied.
+
+    Previously, only 200 was unstyled while other 2xx codes like 201
+    fell through to the else branch and were styled like 5xx errors.
+    """
+    from werkzeug.serving import WSGIRequestHandler
+
+    handler = Mock()
+    handler.path = "/test"
+    handler.command = "GET"
+    handler.request_version = "HTTP/1.1"
+    handler._control_char_table = WSGIRequestHandler._control_char_table
+
+    WSGIRequestHandler.log_request(handler, code)
+    logged_msg = handler.log.call_args[0][1]
+    # 2xx responses should not contain ANSI escape codes
+    has_ansi = "\x1b[" in logged_msg
+    assert has_ansi == should_have_ansi
